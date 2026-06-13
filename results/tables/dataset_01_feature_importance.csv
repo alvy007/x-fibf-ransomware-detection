@@ -1,0 +1,46 @@
+model,feature,importance
+Random Forest,DllCharacteristics,0.2348221702461012
+Random Forest,MajorLinkerVersion,0.12299287150919955
+Random Forest,DebugSize,0.11259127178824539
+Random Forest,DebugRVA,0.11026769783210132
+Random Forest,ResourceSize,0.08487471950234139
+Random Forest,MajorOSVersion,0.08069437078712488
+Random Forest,NumberOfSections,0.047161204703987575
+Random Forest,Machine,0.04667070315970828
+Random Forest,IatVRA,0.04553831012811667
+Random Forest,SizeOfStackReserve,0.04507451675471746
+Random Forest,MajorImageVersion,0.027501500124688712
+Random Forest,ExportRVA,0.015115880951313972
+Random Forest,MinorLinkerVersion,0.013161185506250634
+Random Forest,ExportSize,0.012898107448778269
+Random Forest,BitcoinAddresses,0.0006354895573247096
+XGBoost,DllCharacteristics,0.2812007665634155
+XGBoost,MajorOSVersion,0.22227753698825836
+XGBoost,DebugSize,0.19622336328029633
+XGBoost,Machine,0.1185278445482254
+XGBoost,ResourceSize,0.04212674871087074
+XGBoost,NumberOfSections,0.03824067860841751
+XGBoost,MajorLinkerVersion,0.019498854875564575
+XGBoost,MajorImageVersion,0.01917491853237152
+XGBoost,DebugRVA,0.018895067274570465
+XGBoost,SizeOfStackReserve,0.012928786687552929
+XGBoost,IatVRA,0.008317207917571068
+XGBoost,MinorLinkerVersion,0.00723204156383872
+XGBoost,ExportSize,0.005967156030237675
+XGBoost,BitcoinAddresses,0.004729307722300291
+XGBoost,ExportRVA,0.004659742116928101
+LightGBM,ResourceSize,1951.0
+LightGBM,IatVRA,1169.0
+LightGBM,DllCharacteristics,941.0
+LightGBM,MajorLinkerVersion,892.0
+LightGBM,DebugRVA,719.0
+LightGBM,NumberOfSections,657.0
+LightGBM,ExportRVA,495.0
+LightGBM,MinorLinkerVersion,397.0
+LightGBM,ExportSize,359.0
+LightGBM,MajorImageVersion,303.0
+LightGBM,DebugSize,298.0
+LightGBM,Machine,286.0
+LightGBM,MajorOSVersion,243.0
+LightGBM,SizeOfStackReserve,215.0
+LightGBM,BitcoinAddresses,75.0

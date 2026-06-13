@@ -1,0 +1,2 @@
+accuracy,balanced_accuracy,precision_suspicious,recall_suspicious,f1_suspicious,benign_recall_specificity,false_positive_rate,false_negative_rate,mcc,tn_benign_correct,fp_benign_as_suspicious,fn_suspicious_as_benign,tp_suspicious_correct,threshold,window_seconds,total_windows,benign_windows,suspicious_windows
+0.75,0.8333333333333333,0.5,1.0,0.6666666666666666,0.6666666666666666,0.3333333333333333,0.0,0.5773502691896258,2,1,0,1,0.35,5,4,3,1

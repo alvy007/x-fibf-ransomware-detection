@@ -1,0 +1,941 @@
+\documentclass[conference]{IEEEtran}
+
+\IEEEoverridecommandlockouts
+
+% =========================
+% Packages
+% =========================
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{makecell}
+\usepackage{tabularx}
+\usepackage{adjustbox}
+\usepackage{subcaption}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% =========================
+% Title
+% =========================
+\title{X-FIBF: Explainable File Integrity Behavioral Fingerprinting and Temporal API-Call Learning for Ransomware Detection}
+
+% =========================
+% Authors
+% Replace names, affiliations, and emails later
+% =========================
+\author{
+\IEEEauthorblockN{Author Name 1, Author Name 2, Author Name 3}
+\IEEEauthorblockA{
+Department of Computer Science and Engineering\\
+Your University Name\\
+Dhaka, Bangladesh\\
+Email: author1@email.com, author2@email.com, author3@email.com}
+}
+
+\begin{document}
+
+\maketitle
+
+% =========================
+% Abstract
+% =========================
+\begin{abstract}
+Ransomware remains one of the most disruptive cyber threats because it combines stealthy execution, rapid file modification, encryption-oriented behavior, and financial extortion. Traditional ransomware detection methods often depend on static executable features or black-box machine-learning decisions, which limits their ability to explain temporal behavior and support safe behavioral validation. This study proposes X-FIBF, an explainable hybrid ransomware-detection framework that combines static Portable Executable (PE) analysis, dynamic API-call sequence modeling, multi-head self-attention based temporal learning, attention-based explainability, and safe File Integrity Behavioral Fingerprinting (FIBF). The proposed framework uses classical machine-learning models as static and dynamic baselines, while a Multi-Head Self-Attention Bidirectional LSTM (MHSA-BiLSTM) model is used as the primary temporal classifier for API-call sequences. The final MHSA-BiLSTM model achieved 0.9828 accuracy, 0.9521 balanced accuracy, 0.9844 malware recall, 0.9198 benign recall, 0.9922 ROC-AUC, 0.9998 PR-AUC, and 0.0156 false negative rate on the API-call test set. Attention-based analysis was used to interpret correct and incorrect predictions by highlighting influential API-call regions. In addition, a safe FIBF module was implemented using harmless dummy file-system activity to capture behavioral indicators such as burst modification, extension-changing rename activity, suspicious extension markers, and staging/deletion behavior. The FIBF pipeline was validated both on the host Windows environment and inside an isolated Ubuntu VirtualBox virtual machine, where the tuned threshold of 0.55 separated benign and suspicious activity windows in the controlled simulation. The results show that X-FIBF provides a reproducible, explainable, and ethically safe hybrid approach for ransomware behavior analysis and detection research.
+\end{abstract}
+
+% =========================
+% Index Terms
+% =========================
+\begin{IEEEkeywords}
+Ransomware detection, malware detection, API-call sequence, MHSA-BiLSTM, multi-head self-attention, explainable AI, file integrity monitoring, behavioral fingerprinting, FIBF.
+\end{IEEEkeywords}
+
+% =========================
+% Chunk 2 will be inserted below this line
+% =========================
+\section{Introduction}
+
+Ransomware has become one of the most damaging cybersecurity threats affecting individuals, enterprises, healthcare systems, educational institutions, and critical infrastructure. Unlike traditional malware that may focus mainly on persistence, stealth, or unauthorized access, ransomware directly attacks data availability by modifying, locking, or encrypting victim files and demanding payment for recovery. Modern ransomware campaigns may include multiple stages such as initial execution, environment discovery, file-system traversal, data staging, possible exfiltration, and encryption-oriented file modification. As a result, effective ransomware detection requires more than static signature matching or executable inspection.
+
+Traditional ransomware and malware detection approaches can be broadly divided into static analysis, dynamic analysis, and behavior-based monitoring. Static analysis examines executable-level characteristics such as Portable Executable (PE) headers, imported functions, section metadata, resource information, and structural indicators. Static methods are efficient and useful for early screening, but they may be weakened by packing, obfuscation, polymorphism, and code transformation. Dynamic analysis observes runtime behavior, including API-call sequences, file-system operations, registry activity, process behavior, and network communication. Dynamic methods are more suitable for capturing behavioral signals, but they often require careful experimental design, safe execution conditions, and interpretable analysis.
+
+Machine-learning and deep-learning techniques have been widely explored for malware and ransomware detection. Classical models such as Random Forest, XGBoost, and LightGBM can achieve strong performance on structured static or dynamic features. However, when temporal API-call sequences are flattened into fixed feature vectors, the sequential relationships between calls may be weakened. Deep sequence models, including Long Short-Term Memory (LSTM) and Bidirectional LSTM (BiLSTM), are more suitable for modeling ordered behavioral traces. Nevertheless, deep-learning models are often criticized for limited interpretability, particularly in security applications where analysts need to understand why an alert was generated.
+
+Explainability is therefore a critical requirement in ransomware detection. A practical security system should not only output a malicious or benign prediction but should also provide supporting evidence. For temporal malware detection, such evidence may include important API-call positions, repeated suspicious token regions, or abnormal sequence patterns. For file-system behavior, useful evidence may include rapid modification bursts, extension-changing rename operations, suspicious extension markers, staging activity, and deletion behavior. A hybrid detection system that combines prediction confidence with interpretable behavioral evidence can better support security analysts and reduce blind reliance on black-box outputs.
+
+Another challenge in ransomware research is safe behavioral validation. Executing real ransomware is dangerous and requires strict containment, specialized malware-handling procedures, and professional sandboxing infrastructure. Many academic environments cannot safely execute ransomware samples. Therefore, safe simulation-based behavioral validation can provide a useful intermediate step. Such validation should not perform real encryption, destructive actions, or exploit behavior. Instead, it should use harmless dummy file operations to evaluate whether file-integrity behavioral features can capture suspicious ransomware-like patterns.
+
+To address these challenges, this study proposes \textbf{X-FIBF}, an explainable hybrid framework for ransomware and malware detection. The framework integrates static PE feature-based baseline detection, dynamic API-call sequence modeling, Multi-Head Self-Attention Bidirectional LSTM (MHSA-BiLSTM) temporal classification, attention-based explainability, and safe File Integrity Behavioral Fingerprinting (FIBF). The static PE component establishes an executable-level benchmark, while the API-call sequence component captures temporal behavioral patterns. The MHSA-BiLSTM model is used as the primary temporal detector, and attention-based analysis is used to interpret the model's decisions. The FIBF module provides an additional interpretable behavioral layer by monitoring harmless file-system events and computing window-level behavioral risk scores.
+
+The main contributions of this work are summarized as follows:
+
+\begin{itemize}
+    \item We propose X-FIBF, a hybrid ransomware-detection framework that integrates static PE analysis, dynamic API-call sequence learning, attention-based explainability, and file-integrity behavioral fingerprinting.
+
+    \item We implement and evaluate a MHSA-BiLSTM temporal detection model for API-call sequence classification, achieving strong balanced accuracy, high malware recall, high PR-AUC, and low false negative rate.
+
+    \item We perform attention-based explainability analysis to inspect correct malware predictions, correct benign predictions, false positives, and false negatives by identifying influential API-call regions.
+
+    \item We conduct ablation, multi-seed stability, advanced calibration, and confidence-based error analyses to evaluate component contribution, robustness, probability reliability, and prediction behavior.
+
+    \item We develop a safe FIBF simulation module that captures interpretable file-system behavioral indicators such as event-rate bursts, repeated modifications, extension-changing rename operations, suspicious extension markers, and staging/deletion activity.
+
+    \item We validate the FIBF pipeline both on a host Windows environment and inside an isolated Ubuntu VirtualBox virtual machine using harmless dummy file operations, without executing real ransomware or destructive payloads.
+\end{itemize}
+
+The remainder of this paper is organized as follows. Section II reviews background and related work on static ransomware detection, dynamic API-call analysis, deep temporal malware detection, explainable AI, behavioral fingerprinting, and adaptive response. Section III describes the datasets and preprocessing steps. Section IV presents the proposed X-FIBF methodology. Section V discusses the experimental design. Section VI presents the results and discussion. Section VII discusses safety, limitations, and future work. Finally, Section VIII concludes the paper.
+\section{Background and Related Work}
+
+\subsection{Static Feature-Based Ransomware and Malware Detection}
+
+Static analysis is one of the earliest and most widely used approaches for malware and ransomware detection. In static analysis, executable files are inspected without execution, and features such as Portable Executable (PE) headers, section metadata, import information, resource size, debug information, linker version, and DLL characteristics are extracted. These features can be used with classical machine-learning models such as Logistic Regression, Random Forest, XGBoost, and LightGBM.
+
+Static approaches are computationally efficient and suitable for early-stage screening because they do not require the execution of suspicious binaries. However, they also have important limitations. Malware authors often use packing, obfuscation, polymorphism, and code transformation to hide malicious structure. Therefore, static features may not fully capture runtime ransomware behavior, especially when malicious functionality is activated only under specific environmental or temporal conditions \cite{fernando2020evolution,alzahrani2025survey}. In this work, static PE analysis is used as a baseline component rather than the only detection mechanism.
+
+\subsection{Dynamic Analysis and API-Call Sequence Detection}
+
+Dynamic analysis observes the behavior of a program during execution. Instead of relying only on executable structure, dynamic methods inspect runtime signals such as API calls, process behavior, registry activity, file-system operations, and network communication. For ransomware detection, dynamic analysis is particularly important because ransomware behavior is often expressed through ordered operations such as file discovery, file opening, writing, renaming, deletion, and encryption-oriented modification \cite{urooj2022dynamic}.
+
+API-call sequence analysis is a common dynamic malware-detection approach. API calls represent interactions between a program and the operating system, and the temporal order of these calls can reveal behavior that is not visible in static features. Classical machine-learning models can be trained on flattened API-call features, but flattening may weaken temporal relationships between calls. Therefore, sequence-aware models are more suitable for learning dynamic malware behavior from ordered API-call traces.
+
+\subsection{Deep Temporal Models for Malware Detection}
+
+Deep-learning models have been increasingly applied to malware and ransomware detection because they can learn complex nonlinear patterns from high-dimensional data. Recurrent neural networks, especially Long Short-Term Memory (LSTM) networks, are useful for sequence learning because they can capture dependencies across ordered events \cite{hochreiter1997lstm}. A Bidirectional LSTM further improves sequence modeling by learning both forward and backward temporal context \cite{schuster1997bilstm}. This is useful when malicious behavior depends not only on previous API calls but also on later sequence patterns.
+
+However, standard LSTM or BiLSTM models may compress sequence information into limited internal representations and may not explicitly indicate which temporal regions contributed most to the decision. To address this limitation, attention mechanisms have been introduced in sequence modeling. Self-attention allows a model to assign different importance to different positions in a sequence, while multi-head attention learns multiple attention patterns in parallel \cite{vaswani2017attention}. Recent ransomware detection studies have also explored attention-enhanced recurrent models for behavioral detection \cite{alzakari2025mharnn}. Motivated by this direction, this work uses a Multi-Head Self-Attention Bidirectional LSTM model as the primary temporal API-call detector.
+
+\subsection{Explainable AI in Malware and Ransomware Detection}
+
+Explainability is essential in cybersecurity because detection results often require analyst interpretation, incident response decisions, and risk justification. A black-box classifier that outputs only a benign or malicious label is insufficient in many practical scenarios. Security analysts need to understand why a sample was flagged, which behavioral regions were influential, and whether the alert may represent a false positive or false negative.
+
+Several explainability techniques have been used in malware detection, including feature-importance ranking, SHAP, LIME, saliency methods, gradient-based methods, and attention visualization \cite{lundberg2017shap,ribeiro2016lime}. For static PE models, SHAP can identify important executable metadata features. For temporal deep-learning models, attention visualization can highlight influential API-call positions. In this study, explainability is addressed through static feature interpretation and attention-based temporal analysis. Attention weights are examined for correctly classified malware samples, correctly classified benign samples, false positives, and false negatives.
+
+\subsection{Behavioral Fingerprinting and File Integrity Monitoring}
+
+Ransomware is strongly associated with abnormal file-system behavior. Typical ransomware-like indicators include rapid file modifications, repeated file opening and writing, extension-changing rename operations, creation of ransom-note-like marker files, deletion of temporary or original files, and high event-rate bursts. File Integrity Monitoring can capture such behavioral indicators by observing file and directory changes over time.
+
+Behavioral fingerprinting summarizes these runtime activities into measurable features. Instead of depending on a single file event, behavioral fingerprinting aggregates signals across time windows. These signals may include event rate, number of modified files, number of renamed files, extension-change count, suspicious extension count, deletion count, path depth, filename entropy, and file-size statistics. Recent work has highlighted the importance of adaptive behavior fingerprinting for ransomware resilience \cite{hurley2024fingerprinting}. The proposed FIBF module follows this direction by converting raw file-system events into interpretable window-level behavioral features.
+
+\subsection{Adaptive Response and Reinforcement Learning}
+
+Ransomware defense is not only a detection problem but also a response optimization problem. A system must decide whether to continue monitoring, raise a warning, isolate a process, trigger backup, or block an action. Aggressive blocking can reduce damage but may increase false disruption, while passive monitoring may reduce false alarms but allow malicious behavior to continue. Recent studies have explored reinforcement learning for adaptive ransomware response and real-time decision-making \cite{thakur2026rl}.
+
+However, reinforcement-learning-based response systems require carefully designed states, actions, reward functions, and safe simulation environments. In the current work, the response layer is kept as a threshold-based and interpretable decision concept. A DQN-based adaptive response layer is considered future work rather than a completed component of the present implementation.
+
+\subsection{Research Gap}
+
+Based on the reviewed directions, several research gaps remain. First, many ransomware-detection studies rely primarily on either static features or dynamic features, but fewer studies combine static benchmarking, temporal API-call learning, explainability, and file-integrity behavioral fingerprinting within a unified framework. Second, deep-learning models often achieve strong detection performance but provide limited interpretability, which is problematic in security contexts where analysts need evidence behind alerts.
+
+Third, API-call sequence models are often evaluated using accuracy even when the dataset is highly imbalanced. This can lead to misleading conclusions because high accuracy may hide poor benign recall, high false positive rate, or weak calibration. Fourth, ransomware behavioral validation is difficult to perform safely. Executing real ransomware requires strict containment and is not suitable for many academic environments. Therefore, there is a need for controlled and harmless behavioral simulation methods that can still capture interpretable ransomware-like indicators.
+
+Finally, many approaches do not explicitly connect neural model confidence with independent behavioral evidence. Confidence-based analysis in this work shows that some incorrect predictions can still have high confidence. This motivates a hybrid decision strategy that combines temporal model output with file-integrity behavioral risk indicators.
+
+\subsection{Positioning of the Proposed X-FIBF Framework}
+
+The proposed X-FIBF framework is designed to address these gaps by integrating static PE baselines, dynamic API-call sequence learning, MHSA-BiLSTM temporal modeling, attention-based explainability, advanced evaluation, and safe file-integrity behavioral fingerprinting. The framework provides a complete evaluation pipeline that compares classical baselines, BiLSTM, and MHSA-BiLSTM models. It emphasizes security-relevant metrics such as balanced accuracy, malware recall, benign recall, false positive rate, false negative rate, MCC, ROC-AUC, PR-AUC, and calibration error.
+
+The framework also improves interpretability by combining attention-based temporal evidence with FIBF behavioral evidence. In addition, the FIBF module is validated through harmless dummy file operations in both host and Ubuntu VM environments. Therefore, X-FIBF is positioned as an explainable and ethically safe hybrid framework for ransomware behavior analysis. It does not claim universal real-world ransomware prevention; rather, it provides a reproducible foundation for combining temporal malware detection with interpretable behavioral fingerprinting.
+
+\section{Dataset and Preprocessing}
+
+This section describes the datasets, preprocessing steps, and controlled behavioral validation sources used in this study. The proposed X-FIBF framework uses three types of input evidence: static executable features, dynamic API-call sequences, and safe file-system behavioral events.
+
+\subsection{Static PE Feature Dataset}
+
+The first dataset consists of Windows executable-level static Portable Executable (PE) features. It contains 62,485 samples and 18 columns, including executable metadata such as machine type, debug size, debug RVA, image version, operating system version, export information, import address table information, linker version, number of sections, stack reserve size, DLL characteristics, resource size, and Bitcoin address indicators.
+
+The original label field was represented as \textit{Benign}, where benign files were labeled as 1 and malicious/ransomware samples were labeled as 0. For binary model training, the label was converted as follows:
+
+\begin{equation}
+    y = 1 - \text{Benign}
+    \label{eq:label_conversion}
+\end{equation}
+
+Therefore, the final classification labels are defined as:
+
+\begin{itemize}
+    \item $0$: Benign
+    \item $1$: Malicious/Ransomware
+\end{itemize}
+
+The dataset contains 27,118 benign samples and 35,367 malicious/ransomware samples. No missing values or duplicate records were found. The processed dataset was divided into training, validation, and test subsets for reproducible baseline evaluation.
+
+\subsection{Dynamic API-Call Sequence Dataset}
+
+The second dataset consists of dynamic API-call sequences. Each sample contains a fixed-length sequence of 100 API-call tokens. The original dataset contained 43,876 rows and 102 columns, including a hash identifier, 100 API-call positions, and a malware label. After duplicate removal, 43,872 samples remained.
+
+The final class distribution is highly imbalanced, with 1,075 benign samples and 42,797 malware samples. The vocabulary size is 307, and the sequence length is fixed at 100. The dataset was stored in NumPy format for efficient deep-learning training and evaluation.
+
+Table~\ref{tab:dataset_summary} summarizes all datasets and validation sources used in this study.
+
+\begin{table*}[t]
+\centering
+\caption{Summary of datasets and validation sources used in this study.}
+\label{tab:dataset_summary}
+\begin{adjustbox}{width=\textwidth}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Data Source} & \textbf{Samples/Events} & \textbf{Features/Length} & \textbf{Benign} & \textbf{Malware/Suspicious} \\
+\midrule
+Static PE Dataset & 62,485 samples & 18 PE features & 27,118 & 35,367 \\
+API-Call Dataset & 43,872 samples & 100-token sequences & 1,075 & 42,797 \\
+Host FIBF Simulation & 452 events & File-system events & 96 events & 356 events \\
+Ubuntu VM FIBF Simulation & 614 events & File-system events & 134 events & 480 events \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\subsection{API-Call Dataset Split}
+
+The API-call dataset was divided into training, validation, and test subsets. The split preserved the strong class imbalance observed in the original data. Table~\ref{tab:api_split} shows the final split distribution.
+
+\begin{table}[t]
+\centering
+\caption{Train, validation, and test distribution of the API-call sequence dataset.}
+\label{tab:api_split}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Split} & \textbf{Total Samples} & \textbf{Benign} & \textbf{Malware} \\
+\midrule
+Training & 30,710 & 752 & 29,958 \\
+Validation & 6,581 & 161 & 6,420 \\
+Test & 6,581 & 162 & 6,419 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Because the malware class dominates the dataset, overall accuracy alone can be misleading. Therefore, this study emphasizes balanced accuracy, malware recall, benign recall/specificity, false positive rate, false negative rate, Matthews correlation coefficient, ROC-AUC, and PR-AUC.
+
+\subsection{Safe FIBF Simulation Data}
+
+To validate file-integrity behavioral fingerprinting safely, a controlled FIBF simulation was created. The simulation used two isolated folders:
+
+\begin{itemize}
+    \item \textit{benign\_area}: normal dummy file activity
+    \item \textit{suspicious\_area}: harmless ransomware-like dummy activity
+\end{itemize}
+
+The benign simulator generated slow and normal user-like file activities such as creating, modifying, renaming, and deleting dummy files. The suspicious simulator generated harmless ransomware-like behavioral patterns, including rapid file creation, burst modification, extension-changing rename operations, suspicious extension markers, marker-note creation, and temporary staging/deletion activity.
+
+No real ransomware, encryption payload, exploit, or destructive operation was executed. All activities were performed on dummy files inside controlled project folders.
+
+The same simulation package was executed in two environments:
+
+\begin{itemize}
+    \item Host Windows environment
+    \item Isolated Ubuntu VirtualBox virtual machine
+\end{itemize}
+
+The host experiment captured 452 raw file-system events, while the Ubuntu VM experiment captured 614 raw file-system events. The VM captured a larger number of modified events, which is expected because file-system event reporting can vary across operating systems, watchdog backends, and virtualization layers.
+
+\subsection{Preprocessing Workflow}
+
+The preprocessing workflow consisted of the following steps:
+
+\begin{itemize}
+    \item Duplicate removal from raw datasets.
+    \item Binary label conversion for the static PE dataset.
+    \item Train, validation, and test splitting.
+    \item Fixed-length API-call sequence preparation.
+    \item Vocabulary-size extraction for token embedding.
+    \item Conversion of API-call sequences into NumPy arrays.
+    \item File-system event logging for FIBF simulation.
+    \item Window-level FIBF feature extraction using 5-second behavioral windows.
+\end{itemize}
+
+For the API-call dataset, each sequence was represented as a fixed-length token vector:
+
+\begin{equation}
+    X_i = [x_{i,1}, x_{i,2}, \ldots, x_{i,L}]
+    \label{eq:api_sequence}
+\end{equation}
+
+where $L=100$ is the sequence length and each $x_{i,j}$ is an API-call token index from the vocabulary.
+
+For the FIBF module, raw file-system events were grouped into fixed-length windows. For each window, interpretable behavioral features were computed, including total event count, event rate, modification count, creation count, deletion count, moved/renamed count, extension-change count, suspicious-extension count, file-size statistics, path depth, and filename entropy.
+
+\subsection{Class Imbalance Consideration}
+
+The API-call dataset is highly imbalanced, with malware samples significantly outnumbering benign samples. This imbalance can cause a classifier to achieve high accuracy while misclassifying benign samples or producing high false positive rates. Therefore, the evaluation design does not rely only on accuracy. Instead, balanced accuracy, benign recall, false positive rate, false negative rate, MCC, ROC-AUC, and PR-AUC are used to provide a more reliable assessment.
+
+The FIBF simulation is also not treated as a large-scale ransomware benchmark. It is used as a controlled pilot validation to test whether interpretable file-system behavioral features can separate benign dummy activity from suspicious ransomware-like dummy activity under safe experimental conditions.
+\section{Proposed X-FIBF Methodology}
+
+This section presents the proposed X-FIBF framework. The framework integrates static executable analysis, temporal API-call learning, attention-based explainability, and safe file-integrity behavioral fingerprinting. Fig.~\ref{fig:methodology_flow} illustrates the complete methodology flow.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/x_fibf_methodology_flow.png}
+\caption{Proposed X-FIBF methodology flow integrating static PE feature analysis, dynamic API-call sequence learning, attention-based explainability, and safe file-integrity behavioral fingerprinting.}
+\label{fig:methodology_flow}
+\end{figure*}
+
+\subsection{Overview of the X-FIBF Framework}
+
+The X-FIBF framework consists of three parallel analysis branches. The first branch uses static PE features to establish baseline detection performance. The second branch uses dynamic API-call sequences to learn temporal malware behavior using deep sequence models. The third branch uses safe file-system monitoring to extract FIBF behavioral indicators from controlled dummy file activity. These three sources are then connected through an explainable decision layer.
+
+The static PE branch provides executable-level structural evidence, while the API-call branch provides temporal runtime behavior. The FIBF branch provides interpretable file-system behavioral evidence, such as high event rate, burst modification, extension-changing rename operations, suspicious extension markers, and staging/deletion behavior. The final decision logic combines neural malware probability, attention-based temporal evidence, and file-integrity behavioral risk score.
+
+\subsection{Static PE Baseline Branch}
+
+The static branch uses PE metadata features as input to classical machine-learning models. The purpose of this branch is to establish a baseline and identify whether static executable attributes provide discriminative information. The evaluated models include Logistic Regression, Random Forest, XGBoost, and LightGBM.
+
+The static branch is not treated as the final detection mechanism because static executable metadata cannot fully represent runtime ransomware behavior. However, it provides a useful benchmark and supports feature-level explainability through SHAP-based importance analysis.
+
+\subsection{Temporal API-Call Detection Branch}
+
+The dynamic branch uses API-call sequences as temporal behavioral input. Each sample is represented as a fixed-length sequence of 100 API-call tokens. These sequences are first passed through an embedding layer, where each token is mapped to a dense vector representation:
+
+\begin{equation}
+z_{i,t} = \mathrm{Embedding}(x_{i,t})
+\label{eq:embedding}
+\end{equation}
+
+where $x_{i,t}$ denotes the API-call token at position $t$ of sample $i$, and $z_{i,t}$ is its corresponding embedding vector.
+
+The embedded sequence is then processed using a Bidirectional LSTM. The BiLSTM captures both forward and backward temporal dependencies:
+
+\begin{equation}
+h_t = [\overrightarrow{h_t}; \overleftarrow{h_t}]
+\label{eq:bilstm}
+\end{equation}
+
+where $\overrightarrow{h_t}$ and $\overleftarrow{h_t}$ represent forward and backward hidden states, respectively.
+
+\subsection{Multi-Head Self-Attention BiLSTM}
+
+The primary temporal detector in X-FIBF is the MHSA-BiLSTM model. After the BiLSTM layer, multi-head self-attention is applied to allow the model to focus on multiple important temporal regions of the API-call sequence. The scaled dot-product attention is defined as:
+
+\begin{equation}
+\mathrm{Attention}(Q,K,V) =
+\mathrm{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+\label{eq:attention}
+\end{equation}
+
+where $Q$, $K$, and $V$ are query, key, and value matrices, and $d_k$ is the key dimension. Multi-head attention applies this operation across multiple attention heads:
+
+\begin{equation}
+\mathrm{MHSA}(Q,K,V) =
+\mathrm{Concat}(head_1,\ldots,head_H)W^O
+\label{eq:mhsa}
+\end{equation}
+
+where each attention head learns a different temporal representation. A residual connection and layer normalization are then applied:
+
+\begin{equation}
+R = \mathrm{LayerNorm}(B + \mathrm{MHSA}(B,B,B))
+\label{eq:residual_norm}
+\end{equation}
+
+where $B$ is the BiLSTM output and $R$ is the attention-enhanced representation.
+
+To summarize the sequence, mean-max pooling is applied:
+
+\begin{equation}
+P = [\mathrm{MeanPool}(R); \mathrm{MaxPool}(R)]
+\label{eq:meanmax}
+\end{equation}
+
+The pooled representation is passed to a fully connected classifier with sigmoid activation:
+
+\begin{equation}
+\hat{y} = \sigma(WP+b)
+\label{eq:sigmoid}
+\end{equation}
+
+The model is optimized using binary cross-entropy loss:
+
+\begin{equation}
+\mathcal{L} =
+-\frac{1}{N}\sum_{i=1}^{N}
+\left[
+y_i\log(\hat{y_i})+
+(1-y_i)\log(1-\hat{y_i})
+\right]
+\label{eq:bce}
+\end{equation}
+
+Algorithm~\ref{alg:mhsa_bilstm} summarizes the training and evaluation process.
+
+\begin{algorithm}[t]
+\caption{MHSA-BiLSTM Training and Evaluation for API-Call Sequence Detection}
+\label{alg:mhsa_bilstm}
+\begin{algorithmic}[1]
+\REQUIRE API-call sequences $\mathcal{X}$, labels $\mathcal{Y}$, vocabulary size $V$, sequence length $L$, training epochs $E$
+\ENSURE Trained temporal detector $f_{\theta}$ and evaluation metrics
+\STATE Remove duplicate samples and split $\mathcal{X}, \mathcal{Y}$ into training, validation, and test sets
+\STATE Convert each API-call sequence into a fixed-length token sequence of length $L$
+\STATE Initialize embedding layer, BiLSTM layer, multi-head self-attention layer, and fully connected classifier
+\FOR{epoch $=1$ to $E$}
+\FOR{each mini-batch $(X_b,Y_b)$ in the training set}
+\STATE Compute token embeddings $Z_b \leftarrow \mathrm{Embedding}(X_b)$
+\STATE Compute bidirectional representation $B_b \leftarrow \mathrm{BiLSTM}(Z_b)$
+\STATE Compute attention-enhanced output $A_b \leftarrow \mathrm{MHSA}(B_b,B_b,B_b)$
+\STATE Apply residual connection and layer normalization $R_b \leftarrow \mathrm{LayerNorm}(B_b+A_b)$
+\STATE Apply mean-max pooling $P_b \leftarrow [\mathrm{MeanPool}(R_b);\mathrm{MaxPool}(R_b)]$
+\STATE Predict malware probability $\hat{Y}_b \leftarrow \sigma(WP_b+b)$
+\STATE Compute binary cross-entropy loss
+\STATE Update model parameters $\theta$ using backpropagation
+\ENDFOR
+\STATE Evaluate $f_{\theta}$ on the validation set
+\STATE Save the checkpoint if validation performance improves
+\ENDFOR
+\STATE Load the best validation checkpoint
+\STATE Evaluate on the test set using accuracy, balanced accuracy, recall, specificity, FPR, FNR, MCC, ROC-AUC, PR-AUC, and latency
+\STATE Extract attention weights for explainability analysis
+\RETURN trained model $f_{\theta}$, test metrics, and attention evidence
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Attention-Based Explainability}
+
+The MHSA-BiLSTM model provides attention weights that can be used to identify influential API-call positions. In this study, attention evidence is extracted for four representative prediction groups: correctly classified malware samples, correctly classified benign samples, false positives, and false negatives. This allows the analysis to examine not only successful predictions but also failure cases.
+
+Attention-based visualization supports interpretability by showing which temporal regions influenced the classifier. For example, a correctly classified malware sample may show concentrated attention on repeated malware-associated token regions, whereas a false positive may show attention on benign sequences that resemble malware-like patterns. Although attention should not be treated as a complete causal explanation, it provides useful evidence for model inspection and analyst interpretation.
+
+\subsection{FIBF Behavioral Feature Extraction}
+
+The FIBF branch monitors controlled file-system activity and converts raw events into window-level behavioral features. The monitored event types include file creation, modification, movement or renaming, deletion, and extension changes. The raw event stream is partitioned into fixed-length time windows of size $\Delta t$.
+
+For a window $w_k$, the event rate is computed as:
+
+\begin{equation}
+r_k = \frac{n_k}{\Delta t}
+\label{eq:event_rate}
+\end{equation}
+
+where $n_k$ is the total number of file-system events in window $w_k$.
+
+The FIBF risk score is computed from normalized behavioral indicators:
+
+\begin{equation}
+S_k =
+\alpha_1\phi(r_k) +
+\alpha_2\phi(m_k) +
+\alpha_3\phi(c_k) +
+\alpha_4\phi(d_k) +
+\alpha_5\phi(g_k) +
+\alpha_6\phi(s_k)
+\label{eq:fibf_score}
+\end{equation}
+
+where $m_k$ is the modification count, $c_k$ is the creation count, $d_k$ is the deletion count, $g_k$ is the extension-change count, $s_k$ is the suspicious-extension count, and $\phi(\cdot)$ denotes normalization. The $\alpha$ values represent feature weights used to combine the behavioral indicators.
+
+The threshold-based FIBF decision rule is:
+
+\begin{equation}
+    \hat{y}_k =
+    \begin{cases}
+    1, & \text{if } S_k \geq \tau,\\
+    0, & \text{otherwise}.
+    \end{cases}
+    \label{eq:fibf_decision}
+\end{equation}
+
+where $\tau$ is the selected operating threshold. In the controlled host and Ubuntu VM experiments, threshold tuning selected $\tau = 0.55$.
+
+Algorithm~\ref{alg:fibf_risk} summarizes the FIBF risk-scoring process.
+
+\begin{algorithm}[t]
+\caption{FIBF Window-Level Risk Scoring and Threshold Decision}
+\label{alg:fibf_risk}
+\begin{algorithmic}[1]
+\REQUIRE Raw file-system event stream $\mathcal{E}$, window size $\Delta t$, threshold $\tau$
+\ENSURE Window-level FIBF predictions and behavioral evidence
+\STATE Initialize empty window feature table $\mathcal{W}$
+\STATE Monitor controlled directories for created, modified, moved, and deleted events
+\STATE Record timestamp, event type, file path, extension, file size, and monitored area
+\STATE Partition event stream $\mathcal{E}$ into fixed-length windows of size $\Delta t$
+\FOR{each window $w_k$}
+\STATE Compute total event count $n_k$
+\STATE Compute event rate $r_k=n_k/\Delta t$
+\STATE Count created, modified, moved/renamed, and deleted events
+\STATE Count unique files touched within the window
+\STATE Count extension-changing rename events and suspicious extension markers
+\STATE Compute additional behavioral statistics such as filename entropy, path depth, and file-size variation
+\STATE Compute normalized FIBF risk score $S_k$
+\IF{$S_k \geq \tau$}
+\STATE Assign prediction $\hat{y}_k \leftarrow$ suspicious
+\ELSE
+\STATE Assign prediction $\hat{y}_k \leftarrow$ benign
+\ENDIF
+\STATE Store window features, risk score, prediction, and behavioral evidence in $\mathcal{W}$
+\ENDFOR
+\STATE Tune threshold $\tau$ using balanced accuracy, FPR, FNR, and MCC
+\STATE Validate selected threshold on host and Ubuntu VM controlled simulations
+\RETURN window-level predictions, tuned threshold, metrics, and behavioral evidence
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Explainable Decision Fusion}
+
+Fig.~\ref{fig:decision_logic} shows the explainable decision logic of X-FIBF. The decision process combines two main evidence sources. The first source is the temporal detector, which produces malware probability and attention evidence. The second source is the FIBF behavioral detector, which produces a window-level file-integrity risk score and interpretable behavioral indicators.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/x_fibf_explainable_decision_tree.png}
+\caption{Explainable X-FIBF decision logic combining temporal malware probability, attention-based evidence, and FIBF behavioral risk score for interpretable risk categorization.}
+\label{fig:decision_logic}
+\end{figure*}
+
+The final risk interpretation is divided into three conceptual states. If both temporal malware probability and FIBF risk are low, the activity is treated as benign or low risk. If the evidence is partial or uncertain, the activity is treated as suspicious or medium risk and requires closer monitoring. If both temporal malware probability and FIBF behavioral risk are high, the system assigns high risk and may trigger a response policy such as warning, isolation, backup, or blocking in future deployment.
+
+In the current implementation, the decision fusion is used as an explainable conceptual layer rather than a fully deployed endpoint response system. Reinforcement learning-based response optimization is reserved for future work.
+
+\section{Experimental Design}
+
+This section describes the experimental environment, training configuration, evaluation metrics, threshold-tuning protocol, ablation design, stability analysis, calibration evaluation, and VM-based FIBF validation protocol.
+
+\subsection{Experimental Environment}
+
+The experiments were conducted across three environments: a local Windows environment, Google Colab, and an Ubuntu VirtualBox virtual machine.
+
+The local Windows environment was used for data preprocessing, classical machine-learning baselines, local deep-learning experiments, FIBF simulation, and VM package preparation. The local Python environment was managed using Conda. The main libraries included NumPy, Pandas, Scikit-learn, XGBoost, LightGBM, PyTorch, SHAP, Matplotlib, and Watchdog.
+
+Google Colab was used for GPU-based deep-learning experiments. The final MHSA-BiLSTM model, ablation study, multi-seed stability study, advanced evaluation, calibration analysis, and attention-based explainability were executed using a Tesla T4 GPU.
+
+The Ubuntu VirtualBox virtual machine was used for isolated FIBF validation. The same harmless FIBF simulation package was executed inside the VM to test whether the file-integrity behavioral fingerprinting pipeline could be reproduced in a separate environment.
+
+\subsection{Model Training Configuration}
+
+The final MHSA-BiLSTM model was trained using the hyperparameters shown in Table~\ref{tab:hyperparameters}. The sequence length was fixed to 100 API-call tokens, and the vocabulary size was 307. The model used an embedding dimension of 128, BiLSTM hidden dimension of 128, 8 attention heads, and dropout of 0.30. Binary cross-entropy was used as the loss function.
+
+\begin{table}[t]
+\centering
+\caption{Hyperparameter configuration of the final MHSA-BiLSTM model.}
+\label{tab:hyperparameters}
+\begin{tabular}{lc}
+\toprule
+\textbf{Hyperparameter} & \textbf{Value} \\
+\midrule
+Sequence length & 100 \\
+Vocabulary size & 307 \\
+Embedding dimension & 128 \\
+BiLSTM hidden dimension & 128 \\
+Attention heads & 8 \\
+Dropout & 0.30 \\
+Training epochs & 15 \\
+Best epoch & 14 \\
+Loss function & Binary cross-entropy \\
+Primary device & Tesla T4 GPU \\
+Framework & PyTorch \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The best model checkpoint was selected according to validation performance and then evaluated on the held-out test set. For classical machine-learning baselines, models were trained on processed feature representations and evaluated using the same test split where applicable.
+
+\subsection{Evaluation Metrics}
+
+Because ransomware detection is a security-sensitive and class-imbalanced task, accuracy alone is insufficient. This study uses multiple metrics to evaluate both detection performance and error behavior.
+
+Accuracy is defined as:
+
+\begin{equation}
+    \mathrm{Accuracy} =
+    \frac{TP+TN}{TP+TN+FP+FN}
+    \label{eq:accuracy}
+\end{equation}
+
+Balanced accuracy is defined as the average of malware recall and benign recall:
+
+\begin{equation}
+    \mathrm{Balanced\ Accuracy} =
+    \frac{1}{2}
+    \left(
+    \frac{TP}{TP+FN}+
+    \frac{TN}{TN+FP}
+    \right)
+    \label{eq:balanced_accuracy}
+\end{equation}
+
+Malware recall, also called sensitivity, is defined as:
+
+\begin{equation}
+    \mathrm{Recall}_{malware} =
+    \frac{TP}{TP+FN}
+    \label{eq:malware_recall}
+\end{equation}
+
+Benign recall, also called specificity, is defined as:
+
+\begin{equation}
+    \mathrm{Recall}_{benign} =
+    \frac{TN}{TN+FP}
+    \label{eq:benign_recall}
+\end{equation}
+
+The false positive rate is:
+
+\begin{equation}
+    \mathrm{FPR} =
+    \frac{FP}{FP+TN}
+    \label{eq:fpr}
+\end{equation}
+
+The false negative rate is:
+
+\begin{equation}
+    \mathrm{FNR} =
+    \frac{FN}{FN+TP}
+    \label{eq:fnr}
+\end{equation}
+
+The Matthews correlation coefficient is:
+
+\begin{equation}
+    \mathrm{MCC} =
+    \frac{TP \times TN - FP \times FN}
+    {\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}
+    \label{eq:mcc}
+\end{equation}
+
+In addition, ROC-AUC, PR-AUC, Brier score, Expected Calibration Error (ECE), and inference latency are reported. PR-AUC is particularly important because the API-call dataset is highly imbalanced.
+
+\subsection{Threshold Tuning Protocol}
+
+Threshold tuning was applied to selected classical baselines and to the FIBF module. For machine-learning baselines, validation probabilities were evaluated across candidate thresholds, and the operating threshold was selected based on a balance between malware recall, benign recall, false positive rate, false negative rate, and MCC.
+
+For the FIBF module, the window-level risk threshold was selected using a sweep over candidate thresholds. The selected FIBF threshold was:
+
+\begin{equation}
+    \tau = 0.55
+    \label{eq:selected_threshold}
+\end{equation}
+
+This threshold separated benign and suspicious windows in both the host Windows simulation and Ubuntu VM validation under controlled safe conditions.
+
+\subsection{Ablation Study Protocol}
+
+An ablation study was conducted to evaluate the contribution of pooling and attention components. The following variants were tested:
+
+\begin{itemize}
+    \item BiLSTM with mean pooling
+    \item BiLSTM with mean-max pooling
+    \item BiLSTM with single-head attention and mean-max pooling
+    \item MHSA-BiLSTM with 4 attention heads
+    \item MHSA-BiLSTM with 8 attention heads
+\end{itemize}
+
+The ablation study helps identify whether performance improvements are due to bidirectional sequence learning, pooling strategy, attention mechanism, or the number of attention heads.
+
+\subsection{Multi-Seed Stability Protocol}
+
+To evaluate stability across random initialization, a multi-seed experiment was conducted using three seeds: 42, 123, and 2026. The mean and standard deviation of major metrics were reported. This analysis was used to verify whether the model performance was stable rather than dependent on a single favorable random seed.
+
+\subsection{Calibration and Reliability Evaluation}
+
+The final MHSA-BiLSTM model was evaluated using calibration and reliability metrics. The Brier score was used to measure the quality of probability estimates, and Expected Calibration Error was used to estimate the gap between prediction confidence and observed accuracy. Confidence-based error analysis was also conducted by comparing correct predictions, wrong predictions, false positives, and false negatives.
+
+This analysis is important because a high-confidence wrong prediction can be dangerous in a security setting. Therefore, the final X-FIBF design does not rely only on neural probability. It combines temporal model confidence with attention-based evidence and FIBF behavioral evidence.
+
+\subsection{Attention Explainability Protocol}
+
+Attention weights were extracted from the MHSA-BiLSTM model for representative test samples. Four categories were analyzed:
+
+\begin{itemize}
+    \item Correctly classified malware samples
+    \item Correctly classified benign samples
+    \item False positive benign samples classified as malware
+    \item False negative malware samples classified as benign
+\end{itemize}
+
+Both heatmap and line-plot visualizations were generated. These explanations were used to inspect which API-call positions contributed strongly to the prediction.
+
+\subsection{VM-Based FIBF Validation Protocol}
+
+The FIBF validation was first executed on the host Windows environment and then repeated inside an Ubuntu VirtualBox VM. The VM validation followed the same safe procedure:
+
+\begin{itemize}
+    \item Run the FIBF file-system monitor.
+    \item Execute harmless benign dummy file activity.
+    \item Execute harmless suspicious dummy file activity.
+    \item Stop the monitor and save raw file events.
+    \item Extract 5-second window-level FIBF features.
+    \item Tune and evaluate the risk-score threshold.
+    \item Generate figures and validation summaries.
+\end{itemize}
+
+No real ransomware, encryption routine, exploit, or destructive payload was used. The purpose of the VM validation was to test safe reproducibility of the FIBF feature-extraction pipeline under an isolated environment.
+
+\section{Results and Discussion}
+
+This section presents the experimental results of the proposed X-FIBF framework. The evaluation was conducted in multiple stages to assess static executable classification, dynamic API-call sequence learning, deep temporal detection, explainability, robustness, calibration quality, and safe file-integrity behavioral validation. Since ransomware detection is a security-sensitive and class-imbalanced task, accuracy alone is not treated as the primary evaluation criterion. Instead, the analysis emphasizes balanced accuracy, malware recall, benign recall, false positive rate, false negative rate, Matthews correlation coefficient, ROC-AUC, PR-AUC, and inference latency.
+
+\subsection{Static PE Feature Baseline Results}
+
+The static PE feature dataset was first used to evaluate classical machine-learning models. The purpose of this stage was to establish a feature-based baseline using executable metadata before moving to dynamic behavioral modeling. Table~\ref{tab:static_pe_results} summarizes the performance of the static PE feature-based models.
+
+\begin{table*}[t]
+\centering
+\caption{Static PE feature-based baseline results.}
+\label{tab:static_pe_results}
+\begin{adjustbox}{width=\textwidth}
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{ROC-AUC} & \textbf{FPR} & \textbf{FNR} & \textbf{Latency/sample} \\
+\midrule
+Logistic Regression & 0.8954 & 0.9200 & 0.8929 & 0.9063 & 0.9402 & 0.1013 & 0.1071 & 0.0004 ms \\
+Random Forest & 0.9971 & 0.9964 & 0.9985 & 0.9975 & 0.9995 & 0.0047 & 0.0015 & 0.0125 ms \\
+XGBoost & 0.9966 & 0.9966 & 0.9974 & 0.9970 & 0.9997 & 0.0044 & 0.0026 & 0.0026 ms \\
+LightGBM & 0.9970 & 0.9968 & 0.9979 & 0.9974 & 0.9996 & 0.0042 & 0.0021 & 0.0056 ms \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+The tree-based classifiers achieved very high performance on static PE features. Random Forest, XGBoost, and LightGBM all achieved accuracy above 99\%, indicating that PE metadata contains strong discriminative signals for the selected dataset. Among these models, Random Forest achieved the highest accuracy of 0.9971, while XGBoost achieved the highest ROC-AUC of 0.9997.
+
+However, static PE features represent executable-level structural characteristics rather than runtime behavior. Therefore, although the static models provide a strong benchmark, they are not sufficient for modeling temporal ransomware behavior such as staged API usage, burst file modification, rename activity, or pre-encryption behavioral patterns. For this reason, static PE classification is treated as a supporting baseline within the proposed X-FIBF framework.
+
+\subsection{Dynamic API-Call Sequence Baseline Results}
+
+The second stage evaluated classical machine-learning models on the dynamic API-call sequence dataset. The API-call dataset was highly imbalanced, containing 42,797 malware samples and only 1,075 benign samples after duplicate removal. Therefore, high accuracy could be misleading, because a model may achieve strong accuracy while still failing to correctly identify benign samples or producing high false positive rates.
+
+Table~\ref{tab:api_baseline_results} presents the baseline results for the API-call sequence dataset.
+
+\begin{table*}[t]
+\centering
+\caption{Dynamic API-call sequence baseline results using classical machine-learning models.}
+\label{tab:api_baseline_results}
+\begin{adjustbox}{width=\textwidth}
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Balanced Acc.} & \textbf{Malware Recall} & \textbf{Benign Recall} & \textbf{FPR} & \textbf{FNR} & \textbf{MCC} & \textbf{ROC-AUC} \\
+\midrule
+Logistic Regression & 0.8728 & 0.8385 & 0.8746 & 0.8025 & 0.1975 & 0.1254 & 0.3005 & 0.9069 \\
+Random Forest & 0.9847 & 0.7334 & 0.9977 & 0.4691 & 0.5309 & 0.0023 & 0.6194 & 0.9826 \\
+XGBoost & 0.9872 & 0.8430 & 0.9947 & 0.6914 & 0.3086 & 0.0053 & 0.7218 & 0.9768 \\
+LightGBM & 0.9883 & 0.8406 & 0.9959 & 0.6852 & 0.3148 & 0.0041 & 0.7392 & 0.9697 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+The results show that Random Forest achieved high accuracy and malware recall, but its benign recall was only 0.4691, producing a high false positive rate of 0.5309. This illustrates the danger of relying only on accuracy in an imbalanced malware dataset. XGBoost and LightGBM achieved better trade-offs than Random Forest, but both still produced relatively high false positive rates above 0.30 at the default threshold.
+
+To improve the balance between malware recall and benign specificity, threshold tuning was applied to XGBoost and LightGBM. Table~\ref{tab:tuned_api_baseline} shows the tuned results.
+
+\begin{table*}[t]
+\centering
+\caption{Threshold-tuned dynamic API-call baseline results.}
+\label{tab:tuned_api_baseline}
+\begin{adjustbox}{width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Model} & \textbf{Threshold} & \textbf{Accuracy} & \textbf{Balanced Acc.} & \textbf{Malware Recall} & \textbf{Benign Recall} & \textbf{FPR} & \textbf{FNR} & \textbf{MCC} & \textbf{ROC-AUC} \\
+\midrule
+XGBoost & 0.65 & 0.9847 & 0.8748 & 0.9903 & 0.7593 & 0.2407 & 0.0097 & 0.7027 & 0.9768 \\
+LightGBM & 0.60 & 0.9877 & 0.8433 & 0.9952 & 0.6914 & 0.3086 & 0.0048 & 0.7296 & 0.9697 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+After threshold tuning, XGBoost improved its balanced accuracy to 0.8748 and reduced the false positive rate from 0.3086 to 0.2407. However, despite this improvement, the model still did not explicitly model the temporal dependency structure of API-call sequences. This motivated the use of sequence-aware deep-learning models.
+
+\subsection{BiLSTM and MHSA-BiLSTM Results}
+
+To capture temporal dependencies in API-call sequences, a BiLSTM model and a Multi-Head Self-Attention BiLSTM model were implemented. The BiLSTM captures bidirectional temporal context, while MHSA-BiLSTM additionally learns attention-based temporal importance across API-call positions.
+
+Table~\ref{tab:final_dynamic_comparison} compares the tuned classical baseline with the deep temporal models.
+
+\begin{table*}[t]
+\centering
+\caption{Final dynamic detection model comparison.}
+\label{tab:final_dynamic_comparison}
+\begin{adjustbox}{width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Balanced Acc.} & \textbf{Malware Recall} & \textbf{Benign Recall} & \textbf{FPR} & \textbf{FNR} & \textbf{MCC} & \textbf{ROC-AUC} & \textbf{Latency/sample} \\
+\midrule
+XGBoost Tuned & 0.9847 & 0.8748 & 0.9903 & 0.7593 & 0.2407 & 0.0097 & 0.7027 & 0.9768 & -- \\
+BiLSTM & 0.9690 & 0.8999 & 0.9726 & 0.8272 & 0.1728 & 0.0274 & 0.5849 & 0.9667 & 0.1373 ms \\
+MHSA-BiLSTM Local & 0.9809 & 0.9511 & 0.9824 & 0.9198 & 0.0802 & 0.0176 & 0.7150 & 0.9892 & 1.0092 ms \\
+MHSA-BiLSTM Colab & \textbf{0.9828} & \textbf{0.9521} & 0.9844 & \textbf{0.9198} & \textbf{0.0802} & \textbf{0.0156} & \textbf{0.7343} & \textbf{0.9922} & \textbf{0.0768 ms} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+The MHSA-BiLSTM model achieved the strongest overall performance. Compared with the tuned XGBoost baseline, the final Colab-trained MHSA-BiLSTM improved balanced accuracy from 0.8748 to 0.9521 and reduced the false positive rate from 0.2407 to 0.0802. This is a substantial improvement in benign specificity while maintaining high malware recall.
+
+The BiLSTM model improved the balance between malware detection and benign recognition compared with classical models. However, the addition of multi-head self-attention further improved the model by allowing it to focus on multiple temporally important API-call regions. The final MHSA-BiLSTM model achieved malware recall of 0.9844 and benign recall of 0.9198, indicating that it can detect most malware samples while reducing unnecessary benign misclassification.
+
+Fig.~\ref{fig:final_model_performance} provides a visual comparison of the final dynamic detection performance.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/x_fibf_final_model_performance_summary.png}
+\caption{Final dynamic detection performance comparison among tuned machine-learning, BiLSTM, and MHSA-BiLSTM models using balanced accuracy, recall, error rates, MCC, and related metrics.}
+\label{fig:final_model_performance}
+\end{figure*}
+
+\subsection{Confusion Matrix Analysis}
+
+The final MHSA-BiLSTM model produced the test-set confusion matrix shown in Table~\ref{tab:final_confusion_matrix}.
+
+\begin{table}[t]
+\centering
+\caption{Confusion matrix of the final MHSA-BiLSTM model on the API-call test set.}
+\label{tab:final_confusion_matrix}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Actual Class} & \textbf{Predicted Benign} & \textbf{Predicted Malware} \\
+\midrule
+Benign & 149 & 13 \\
+Malware & 100 & 6319 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The model correctly classified 6,319 malware samples and 149 benign samples. Only 13 benign samples were incorrectly classified as malware, resulting in a false positive rate of 0.0802. Additionally, 100 malware samples were incorrectly classified as benign, giving a false negative rate of 0.0156.
+
+In a ransomware-detection context, false negatives are particularly critical because they represent malicious samples that bypass detection. The achieved false negative rate of 0.0156 indicates that the model missed only a small proportion of malware samples in the test set. At the same time, the benign recall of 0.9198 indicates that the model avoids excessive benign disruption, which is important for practical deployment.
+\subsection{Ablation Study and Design Justification}
+
+To better understand which architectural components contributed most to the final performance, we conducted an ablation study on the API-call sequence dataset. The results are summarized in Fig.~\ref{fig:ablation_summary}. The ablation variants included a BiLSTM model with mean pooling, a BiLSTM model with combined mean-max pooling, a single-head attention BiLSTM, and MHSA-BiLSTM configurations with different attention-head settings.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/x_fibf_ablation_summary.png}
+    \caption{Ablation analysis of sequence-model variants on the API-call dataset. The comparison highlights the influence of pooling strategy and attention configuration on balanced accuracy, benign recall, false positive rate, MCC, and inference latency.}
+    \label{fig:ablation_summary}
+\end{figure*}
+
+The ablation findings indicate that architectural complexity alone does not guarantee better security-oriented performance. The BiLSTM with mean-max pooling achieved a strong balance between malware recall and benign specificity, suggesting that combining average and maximum temporal evidence is highly effective for sequential malware modeling. Introducing a single attention head improved interpretability and temporal focus, but did not consistently outperform the strongest pooled BiLSTM baseline.
+
+The multi-head self-attention variants revealed an important trade-off. While the MHSA-enhanced models improved temporal feature interaction and captured richer contextual dependencies, increasing the number of heads also introduced a tendency to prioritize malware-heavy patterns more aggressively. This behavior can improve raw accuracy, but may reduce benign specificity if not carefully controlled. Therefore, the final design was selected not merely based on highest accuracy, but on a more security-relevant balance among malware recall, benign recall, false positive rate, MCC, and interpretability.
+
+These observations justify the overall X-FIBF modeling choice. Rather than relying on a purely static classifier or a generic sequential deep network, the proposed framework deliberately integrates temporal modeling and explainability so that performance gains remain meaningful in deployment-oriented cybersecurity settings.
+
+\subsection{Multi-Seed Stability Analysis}
+
+To verify that the observed performance was not an artifact of a single random initialization, we repeated the strongest compact sequential baseline across multiple random seeds. The stability experiment showed that the model maintained highly consistent results, with mean test accuracy of approximately $0.9829 \pm 0.0048$, balanced accuracy of $0.9521 \pm 0.0061$, and MCC of $0.7387 \pm 0.0444$. The benign recall (specificity) remained centered around $0.9198$, while false positive and false negative rates exhibited only limited variation across runs.
+
+This result is important for two reasons. First, it confirms that the sequence-modeling pipeline is reproducible and not overly sensitive to stochastic training behavior. Second, it demonstrates that the proposed design decisions lead to stable discrimination between benign and malicious sequential behaviors, even under repeated training runs. Such robustness is essential for any detection framework intended for practical operational environments.
+
+\subsection{Calibration and Reliability Analysis}
+
+In cybersecurity, a model should not only be accurate, but should also produce confidence scores that are well calibrated. We therefore performed a reliability analysis of the final MHSA-BiLSTM model, and the results are summarized in Fig.~\ref{fig:calibration_summary}.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/x_fibf_calibration_and_reliability_summary.png}
+    \caption{Calibration and reliability analysis of the final MHSA-BiLSTM model, including ROC behavior, precision--recall behavior, calibration characteristics, and confidence distribution.}
+    \label{fig:calibration_summary}
+\end{figure*}
+
+The final model achieved a ROC-AUC of $0.9922$ and a PR-AUC of $0.9998$, indicating extremely strong ranking ability on the imbalanced API-call dataset. Beyond ranking quality, the model also achieved a low Brier score of $0.0151$ and an expected calibration error of approximately $0.0212$, suggesting that the predicted probabilities were reasonably aligned with empirical correctness. The confidence analysis further showed that correct predictions were associated with substantially higher average confidence than incorrect predictions, while false positives and false negatives tended to cluster in lower-confidence regions.
+
+These findings strengthen the proposed framework in two ways. First, they show that the model is not only discriminative but also probabilistically reliable. Second, the confidence behavior provides a practical basis for downstream risk-aware decision strategies, such as alert prioritization, analyst review thresholds, and conservative deployment settings in high-sensitivity environments.
+
+\subsection{Attention-Based Explainability Analysis}
+
+A key goal of this study is to move beyond black-box detection and provide interpretable evidence for sequential ransomware-related decisions. For this purpose, we analyzed attention distributions from the MHSA-BiLSTM model for four representative cases: correctly detected malware, correctly detected benign sequences, false positives, and false negatives. The attention heatmaps are shown in Fig.~\ref{fig:attention_heatmaps}.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.48\textwidth]{figures/dataset_02_attention_heatmap_correct_malware_high_confidence.png}
+    \hfill
+    \includegraphics[width=0.48\textwidth]{figures/dataset_02_attention_heatmap_correct_benign_high_confidence.png}
+
+    \vspace{0.3cm}
+
+    \includegraphics[width=0.48\textwidth]{figures/dataset_02_attention_heatmap_false_positive_benign_as_malware.png}
+    \hfill
+    \includegraphics[width=0.48\textwidth]{figures/dataset_02_attention_heatmap_false_negative_malware_as_benign.png}
+    \caption{Attention heatmaps from the MHSA-BiLSTM model. Top-left: correctly detected malware. Top-right: correctly detected benign sequence. Bottom-left: false positive benign sample misclassified as malware. Bottom-right: false negative malware sample misclassified as benign.}
+    \label{fig:attention_heatmaps}
+\end{figure*}
+
+The explainability analysis reveals several important behavioral patterns. In correctly detected malware samples, attention tends to concentrate on repeated or strongly discriminative API-call positions, indicating that the model learns temporally localized malicious behavior signatures rather than making diffuse or arbitrary decisions. In correctly detected benign samples, attention is distributed differently, typically emphasizing more stable and non-aggressive call patterns.
+
+The error cases are particularly informative. False positives suggest that some benign sequences contain local temporal motifs that resemble malicious behavior, causing the model to over-emphasize suspicious subsequences. Conversely, false negatives indicate that certain malware samples may partially mimic benign temporal structure or exhibit weaker discriminative cues in the observed sequence window. This insight is valuable because it identifies where future improvements can be targeted, such as better sequence-window design, token-context enrichment, or confidence-aware post-processing.
+
+Overall, the attention-based analysis supports the explainable nature of X-FIBF. Rather than merely reporting predictive scores, the framework provides a direct view into which temporal regions most strongly influenced the final decision. This property is especially useful in security workflows where analysts require both detection performance and interpretable justification.
+
+\subsection{VM-Based FIBF Validation}
+
+To complement the offline machine-learning experiments, we conducted a controlled VM-based validation of the behavioral FIBF component. This experiment simulated benign and suspicious file-activity patterns inside an isolated Ubuntu virtual machine and evaluated whether the lightweight behavioral scoring mechanism could distinguish the two conditions. The summarized results are shown in Fig.~\ref{fig:vm_validation_summary}.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/x_fibf_host_vm_validation_summary.png}
+    \caption{Host-to-VM validation summary of the FIBF behavioral component, including event distributions, temporal risk evolution, threshold analysis, and tuned confusion behavior.}
+    \label{fig:vm_validation_summary}
+\end{figure*}
+
+The VM experiment showed that suspicious activity generated substantially higher file-event density, higher modification and rename frequency, and stronger suspicious-extension behavior than benign activity. After threshold tuning, the FIBF risk-scoring mechanism separated the small benign and suspicious windows perfectly in this controlled setting. This result does not imply that the behavioral module is already universally validated for real-world deployment; rather, it demonstrates that the proposed feature logic is operational, explainable, and capable of capturing ransomware-like file-system dynamics in a safe experimental environment.
+
+This VM-based validation is valuable because it links the conceptual framework to an observable deployment scenario. The offline detection experiments establish predictive effectiveness on curated datasets, while the VM analysis shows that the FIBF behavioral design can be translated into a practical monitoring logic. The two together strengthen the overall contribution of the paper: X-FIBF is not only a dataset-driven detection model, but also a structured and interpretable framework that bridges static features, dynamic sequential behavior, explainability, and deployment-oriented behavioral validation.
+
+\subsection{Overall Discussion}
+
+Taken together, the experiments show that the proposed X-FIBF framework offers a well-rounded contribution to explainable ransomware detection. The static PE-feature experiments demonstrate that conventional machine-learning classifiers remain highly effective when strong structural metadata are available. The dynamic API-call experiments show that temporal deep learning, particularly the MHSA-BiLSTM design, can capture sequential malware behavior with strong accuracy and high ranking performance. The ablation, stability, and calibration analyses further strengthen the methodological rigor of the study, while the attention-based interpretation and VM validation improve transparency and practical relevance.
+
+The most important contribution is therefore not only a single high-performing classifier, but an integrated research direction: explainable ransomware detection should combine predictive performance, temporal behavior modeling, decision transparency, and experimental validation in controlled environments. This perspective differentiates the present work from many prior studies that report strong classification scores but provide limited insight into why the model works, how stable it is, or how it can be related to observable behavioral activity.
+\section{Safety, Limitations, and Future Work}
+
+\subsection{Safety Considerations}
+
+All behavioral validation experiments in this study were conducted under controlled and safe conditions. No real ransomware sample, real encryption payload, exploit, destructive routine, or malicious executable was executed during the FIBF simulation or VM validation. The suspicious behavioral traces were generated only through harmless dummy file operations inside isolated project folders.
+
+The purpose of the FIBF validation was not to reproduce real ransomware destructively. Instead, the objective was to evaluate whether interpretable file-system indicators, such as rapid modification bursts, extension-changing rename operations, suspicious extension markers, and staging/deletion behavior, could be captured and transformed into window-level risk features. This design allows the behavioral component of X-FIBF to be evaluated in an ethically safe and reproducible manner.
+
+The Ubuntu VirtualBox validation further improves the safety of the experimental setup by separating the behavioral simulation from the host environment. Although the VM experiment still used only harmless dummy activity, it demonstrates that the FIBF feature-extraction pipeline can operate in an isolated environment, which is an important requirement for future malware-behavior research.
+
+\subsection{Limitations}
+
+Despite the promising results, this study has several limitations.
+
+First, the API-call sequence dataset is highly imbalanced, with malware samples significantly outnumbering benign samples. Although balanced accuracy, benign recall, false positive rate, false negative rate, MCC, ROC-AUC, PR-AUC, and calibration metrics were used to reduce misleading interpretation, future work should evaluate the framework on more balanced and diverse datasets.
+
+Second, the FIBF experiment is a controlled pilot simulation rather than a large-scale real ransomware execution benchmark. The suspicious activity generator was intentionally designed to be harmless and did not perform encryption or destructive behavior. Therefore, the perfect separation observed in the controlled host and VM experiments should not be interpreted as universal ransomware detection.
+
+Third, file-system event reporting can vary across operating systems, file-system backends, watchdog implementations, and virtualization layers. The host and VM experiments showed consistent behavioral separation, but the raw event counts differed. This indicates that environment-specific calibration may be necessary for practical deployment.
+
+Fourth, attention-based explanations provide useful interpretability evidence, but attention weights should not be interpreted as complete causal explanations. Attention visualizations can identify influential sequence positions, but additional explanation methods and analyst validation may be required for deeper forensic interpretation.
+
+Finally, the current response layer is conceptual and threshold-based. The framework does not yet implement a complete adaptive response agent. Response optimization using reinforcement learning or cost-sensitive decision-making remains future work.
+
+\subsection{Future Work}
+
+Several directions can extend the proposed X-FIBF framework.
+
+First, the framework should be evaluated on larger and more diverse ransomware datasets, including multiple ransomware families, benign enterprise workloads, and time-evolving malware variants. This would allow stronger generalization testing beyond the current API-call dataset and controlled FIBF simulation.
+
+Second, the FIBF module can be expanded from controlled dummy activity to broader sandbox-based behavioral traces. Future work can include more realistic benign workloads, additional file-system event patterns, and environment-specific threshold calibration across Windows, Linux, and virtualized systems.
+
+Third, the decision layer can be improved using reinforcement learning or cost-sensitive response optimization. A future DQN-based response agent may select actions such as monitor, warn, isolate, backup, or block based on temporal malware probability, FIBF risk score, alert confidence, and response cost.
+
+Fourth, additional explainability methods can be integrated with the current attention analysis. Methods such as SHAP, LIME, Integrated Gradients, and counterfactual explanations may provide complementary evidence and help validate whether attention-highlighted regions are meaningful for analyst interpretation.
+
+Fifth, real-time deployment considerations should be studied. Future work should evaluate streaming API-call collection, online FIBF feature extraction, low-latency inference, alert prioritization, and integration with endpoint detection and response systems.
+
+Finally, adversarial robustness should be examined. Ransomware may attempt to evade detection by slowing file operations, changing API-call order, avoiding suspicious extensions, or mimicking benign activity. Future versions of X-FIBF should be tested against such evasion strategies and enhanced with adaptive behavioral thresholds.
+
+\section{Conclusion}
+
+This paper presented X-FIBF, an explainable hybrid framework for ransomware and malware detection that integrates static PE feature analysis, temporal API-call sequence learning, attention-based explainability, and safe file-integrity behavioral fingerprinting. The framework was designed to address three important challenges in ransomware detection research: dependence on static features alone, limited interpretability of deep-learning models, and unsafe or non-reproducible behavioral validation.
+
+The experimental results show that the final MHSA-BiLSTM model achieved strong temporal detection performance on the API-call sequence dataset, with 0.9828 accuracy, 0.9521 balanced accuracy, 0.9844 malware recall, 0.9198 benign recall, 0.9922 ROC-AUC, 0.9998 PR-AUC, and 0.0156 false negative rate. Ablation analysis, multi-seed stability, calibration evaluation, and confidence-based error analysis further supported the robustness and reliability of the proposed temporal modeling approach.
+
+Attention-based explainability was used to inspect correct and incorrect predictions by identifying influential API-call regions. This improved transparency and helped interpret why certain samples were classified as malware or benign. In addition, the FIBF module captured interpretable file-system behavioral indicators such as event rate, burst modification, extension-changing rename operations, suspicious extension markers, and staging/deletion behavior. The FIBF pipeline was validated both on the host Windows environment and inside an isolated Ubuntu VirtualBox virtual machine using safe dummy file operations.
+
+Overall, X-FIBF demonstrates that combining temporal deep-learning detection, attention-based explanation, and interpretable file-integrity behavioral fingerprinting can provide a stronger and more transparent direction for ransomware detection research. The framework does not claim universal real-world ransomware prevention; rather, it provides a reproducible and ethically safe foundation for explainable ransomware behavior analysis and future adaptive response development.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

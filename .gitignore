@@ -1,0 +1,66 @@
+# Installers / shortcuts
+*.exe
+*.lnk
+
+# Python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Environments
+venv/
+.venv/
+env/
+.env
+*.env
+Miniconda3/
+Miniconda3-latest-Windows-x86_64.exe
+
+# Large datasets
+data/raw/
+data/processed/
+*.npy
+*.npz
+*.parquet
+*.pkl
+*.joblib
+
+# Model/checkpoint files
+models/
+checkpoints/
+*.pt
+*.pth
+*.h5
+*.ckpt
+
+# VM / archives
+vm_package/
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+
+# Temporary watched folders
+fibf_watch_folder/
+
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.run.xml
+*.bcf
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

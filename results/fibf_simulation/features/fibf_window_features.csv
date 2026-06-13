@@ -1,0 +1,6 @@
+watch_area,window_id,window_start_time,window_seconds,total_events,created_count,modified_count,moved_count,deleted_count,event_rate_per_sec,unique_files_touched,unique_file_ratio,extension_change_count,suspicious_extension_count,marker_note_count,temp_file_count,avg_path_depth,avg_filename_entropy,file_size_mean,file_size_max,file_size_total,true_label,fibf_risk_score,predicted_label,prediction_name,predicted_label_tuned,prediction_name_tuned
+benign_area,0,2026-06-13 13:41:01.181,5,32,16,16,0,0,6.4,16,0.5,0,0,0,0,2.0,4.020951704154996,391.875,403.0,12540.0,0,0.532,1,suspicious,0,benign
+benign_area,1,2026-06-13 13:41:06.181,5,19,4,12,3,0,3.8,14,0.7368421052631579,0,0,0,0,2.0,4.04088069381928,462.4736842105263,566.0,8787.0,0,0.3235,0,benign,0,benign
+benign_area,2,2026-06-13 13:41:11.181,5,16,5,5,1,5,3.2,6,0.375,0,0,0,15,2.0,3.76461337875687,49.0,544.0,784.0,0,0.3129999999999999,0,benign,0,benign
+suspicious_area,41,2026-06-13 13:44:26.181,5,76,38,38,0,0,15.2,38,0.5,0,0,0,0,2.0,4.135314294555944,713.7368421052631,714.0,54244.0,1,0.62,1,suspicious,1,suspicious
+suspicious_area,42,2026-06-13 13:44:31.181,5,164,27,77,50,10,32.8,115,0.7012195121951219,50,50,10,30,2.0,4.171830925966451,864.7317073170732,1175.0,141816.0,1,1.0,1,suspicious,1,suspicious

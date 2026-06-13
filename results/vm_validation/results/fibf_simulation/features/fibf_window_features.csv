@@ -1,0 +1,5 @@
+watch_area,window_id,window_start_time,window_seconds,total_events,created_count,modified_count,moved_count,deleted_count,event_rate_per_sec,unique_files_touched,unique_file_ratio,extension_change_count,suspicious_extension_count,marker_note_count,temp_file_count,avg_path_depth,avg_filename_entropy,file_size_mean,file_size_max,file_size_total,true_label,fibf_risk_score,predicted_label,prediction_name,predicted_label_tuned,prediction_name_tuned
+benign_area,0,2026-06-13 14:47:13.536,5,30,15,15,0,0,6.0,15,0.5,0,0,0,0,2.0,4.017766598499975,387.8,399.0,11634.0,0,0.51,1,suspicious,0,benign
+benign_area,1,2026-06-13 14:47:18.536,5,20,5,13,2,0,4.0,14,0.7,0,0,0,0,2.0,4.047104767748193,454.1,561.0,9082.0,0,0.347,0,benign,0,benign
+benign_area,2,2026-06-13 14:47:23.536,5,17,5,5,2,5,3.4,7,0.4117647058823529,0,0,0,15,2.0,3.776818145039584,69.29411764705883,539.0,1178.0,0,0.3235,0,benign,0,benign
+suspicious_area,4,2026-06-13 14:47:33.536,5,240,65,115,50,10,48.0,115,0.4791666666666667,50,50,10,30,2.0,4.160267326019789,812.2083333333334,1169.0,194930.0,1,1.0,1,suspicious,1,suspicious
